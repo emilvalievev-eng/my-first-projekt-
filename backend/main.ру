@@ -1,0 +1,81 @@
+from flask import Flask, jsonify, request
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)  # Разрешаем запросы от Kivy
+
+# Наше меню (пока просто список, потом можно подключить базу данных)
+menu = [
+    {
+        "id": 1,
+        "name": "Пицца Пепперони",
+        "price": 450,
+        "description": "Пикантная пепперони, сыр моцарелла, томатный соус"
+    },
+    {
+        "id": 2,
+        "name": "Бургер Де Люкс",
+        "price": 350,
+        "description": "Две говяжьи котлеты, сыр чеддер, карамелизированный лук"
+    },
+    {
+        "id": 3,
+        "name": "Карбонара",
+        "price": 380,
+        "description": "Паста с беконом в сливочном соусе"
+    },
+    {
+        "id": 4,
+        "name": "Цезарь с курицей",
+        "price": 320,
+        "description": "Салат с курицей-гриль, пармезаном и соусом цезарь"
+    }
+]
+
+# Список заказов (будет хранить заказы)
+orders = []
+
+# Главная страница
+@app.route('/')
+def home():
+    return "🍕 API сервиса доставки еды работает! Используй /api/menu для получения меню"
+
+# Получить всё меню
+@app.route('/api/menu', methods=['GET'])
+def get_menu():
+    return jsonify(menu)
+
+# Получить конкретное блюдо по ID
+@app.route('/api/menu/<int:item_id>', methods=['GET'])
+def get_item(item_id):
+    for item in menu:
+        if item['id'] == item_id:
+            return jsonify(item)
+    return jsonify({"error": "Блюдо не найдено"}), 404
+
+# Сделать заказ
+@app.route('/api/order', methods=['POST'])
+def make_order():
+    data = request.get_json()
+    
+    # Добавляем заказ в список
+    order = {
+        "id": len(orders) + 1,
+        "customer": data.get('customer', 'Аноним'),
+        "items": data.get('items', []),
+        "total": data.get('total', 0),
+        "status": "Принят"
+    }
+    orders.append(order)
+    
+    print(f"✅ Новый заказ #{order['id']} от {order['customer']}")
+    return jsonify({"message": "Заказ успешно создан!", "order": order}), 201
+
+# Получить все заказы (для админа)
+@app.route('/api/orders', methods=['GET'])
+def get_orders():
+    return jsonify(orders)
+
+if __name__ == '__main__':
+    print("🚀 Запускаем сервер доставки...")
+    app.run(debug=True, host='127.0.0.1', port=5000)
